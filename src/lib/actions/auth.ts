@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logActivity } from "@/lib/auth";
+import { loadProfile } from "@/lib/profile";
 
 export type LoginState = { error?: string };
 const schema = z.object({ identifier: z.string().trim().min(1, "Enter your email or username").max(254), password: z.string().min(1, "Enter your password").max(72) });
@@ -21,10 +22,17 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
   const { error } = await supabase.auth.signInWithPassword({ email, password: parsed.data.password });
   if (error) return { error: "Invalid credentials." };
   const { data: { user } } = await supabase.auth.getUser();
-  const { data: p } = await supabase.from("profiles").select("role,is_active").eq("id", user!.id).single();
-  if (!p) { await supabase.auth.signOut(); return { error: "No profile found for this account. Ask the administrator to run migration 002 in Supabase." }; }
+  if (!user) return { error: "Sign-in succeeded but no session could be established. Check cookie/URL settings." };
+  const res = await loadProfile(supabase, user.id, "login");
+  if (res.status !== "ok") {
+    await supabase.auth.signOut();
+    const detail = process.env.NODE_ENV !== "production" || process.env.AUTH_DEBUG === "1" ? ` ${res.hint}` : ""; // internals only in dev/debug
+    const code = res.status === "error" ? ` (database error ${res.code})` : "";
+    return { error: `Could not load your profile${code}.${detail} See the server log entry [auth:profile].` };
+  }
+  const p = res.profile;
   if (!p.is_active) { await supabase.auth.signOut(); return { error: "Your account is deactivated. Contact the administrator." }; }
-  await logActivity(user!.id, "auth.login", "profile", user!.id);
+  await logActivity(user.id, "auth.login", "profile", user.id);
   redirect(p.role === "admin" ? "/admin/dashboard" : "/dashboard");
 }
 

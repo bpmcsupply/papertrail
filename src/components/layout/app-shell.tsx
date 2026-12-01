@@ -12,8 +12,8 @@ const ICONS = {
 } as const;
 type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
 
-export function AppShell({ nav, name, roleLabel, logoutAction, children }: {
-  nav: readonly NavItem[]; name: string; roleLabel: string; logoutAction: () => Promise<void>; children: React.ReactNode;
+export function AppShell({ nav, name, roleLabel, logoutAction, badges, children }: {
+  badges?: Record<string, number>; nav: readonly NavItem[]; name: string; roleLabel: string; logoutAction: () => Promise<void>; children: React.ReactNode;
 }) {
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -36,6 +36,7 @@ export function AppShell({ nav, name, roleLabel, logoutAction, children }: {
                 className={cn("flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/10",
                   active && "bg-brand font-medium text-white hover:bg-brand")}>
                 <Icon className="h-4 w-4 shrink-0" /><span className={cn(collapsed && "md:hidden")}>{label}</span>
+                {badges?.[href] ? <span className={cn("ml-auto rounded-full bg-emerald-400 px-1.5 text-xs font-semibold text-primary", collapsed && "md:hidden")}>{badges[href]}</span> : null}
               </Link>
             );
           })}

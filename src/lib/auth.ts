@@ -4,14 +4,20 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Profile } from "@/lib/types";
+import { loadProfile } from "@/lib/profile";
 
 export const getProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data } = await supabase.from("profiles")
-    .select("*, department:departments(id,name,code)").eq("id", user.id).single();
-  return data && data.is_active ? (data as Profile) : null;
+  const res = await loadProfile(supabase, user.id, "getProfile");
+  if (res.status !== "ok" || !res.profile.is_active) return null;
+  let department: Profile["department"] = null;
+  if (res.profile.department_id) {
+    const { data } = await supabase.from("departments").select("id,name,code").eq("id", res.profile.department_id).maybeSingle();
+    department = data;
+  }
+  return { ...res.profile, department };
 });
 export async function requireUser() {
   const p = await getProfile();
