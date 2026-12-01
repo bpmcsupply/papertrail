@@ -15,3 +15,23 @@ export const userCreateSchema = z.object({
   department_id: optUuid,
 });
 export const userUpdateSchema = userCreateSchema.omit({ password: true });
+
+import { DOC_TYPES, PRIORITIES, STATUSES } from "./constants";
+const opt = (max: number) => z.string().trim().max(max).optional();
+export const documentSchema = z.object({
+  document_type: z.enum(DOC_TYPES),
+  reference_number: opt(100),
+  subject: z.string().trim().min(1, "Subject is required").max(500),
+  sender: z.string().trim().min(1, "Sender / originating office is required").max(200),
+  receiving_office: opt(200),
+  date_received: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date"),
+  description: opt(5000),
+  priority: z.enum(PRIORITIES),
+  status: z.enum(STATUSES),
+  assigned_department_id: optUuid,
+  assigned_to: optUuid,
+  remarks: opt(2000),
+});
+export const routeSchema = z.object({
+  status: z.enum(STATUSES), assigned_department_id: optUuid, assigned_to: optUuid, remarks: opt(2000),
+});

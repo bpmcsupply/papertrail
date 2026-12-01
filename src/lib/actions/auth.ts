@@ -22,7 +22,8 @@ export async function login(_: LoginState, formData: FormData): Promise<LoginSta
   if (error) return { error: "Invalid credentials." };
   const { data: { user } } = await supabase.auth.getUser();
   const { data: p } = await supabase.from("profiles").select("role,is_active").eq("id", user!.id).single();
-  if (!p || !p.is_active) { await supabase.auth.signOut(); return { error: "Your account is deactivated. Contact the administrator." }; }
+  if (!p) { await supabase.auth.signOut(); return { error: "No profile found for this account. Ask the administrator to run migration 002 in Supabase." }; }
+  if (!p.is_active) { await supabase.auth.signOut(); return { error: "Your account is deactivated. Contact the administrator." }; }
   await logActivity(user!.id, "auth.login", "profile", user!.id);
   redirect(p.role === "admin" ? "/admin/dashboard" : "/dashboard");
 }
