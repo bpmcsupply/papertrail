@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root {
+  --background: 0 0% 100%; --foreground: 222 47% 11%;
+  --primary: 222 60% 17%; --primary-foreground: 0 0% 100%;
+  --muted: 210 25% 96%; --muted-foreground: 215 16% 40%;
+  --border: 214 20% 88%; --ring: 152 45% 38%;
+  --destructive: 0 72% 46%; --brand: 152 45% 36%;
+}
+body { @apply bg-background text-foreground antialiased; }
